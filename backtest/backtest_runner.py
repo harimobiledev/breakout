@@ -1,9 +1,10 @@
 from market_scanner import prepare_stock_data, scan_day
 from trade_simulator import simulate_trade
 from index_filter import get_nifty_data
+import matplotlib.pyplot as plt
 
 START_CAPITAL = 200000
-TRADE_CAPITAL = 200000
+TRADE_CAPITAL = 100000
 
 
 def run_backtest():
@@ -63,3 +64,17 @@ if __name__ == "__main__":
     print("Win Rate:", wins / len(trades))
 
     print("Final Capital:", trades[-1]["capital"])
+
+    dates = [t["day"] for t in trades]
+    capitals = [t["capital"] for t in trades]
+
+    plt.plot(dates, capitals)
+
+    plt.figure(figsize=(12,6))
+    plt.plot(capitals)
+    plt.title("Equity Curve")
+    plt.xlabel("Trade Number")
+    plt.ylabel("Capital")
+    plt.grid(True)
+
+    plt.show()
