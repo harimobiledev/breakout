@@ -14,46 +14,51 @@ kite = KiteConnect(api_key=API_KEY)
 kite.set_access_token(ACCESS_TOKEN)
 
 
-def download_5min_data(instrument_token, from_date, to_date):
-    print(f"Downloading {instrument_token} from {from_date} to {to_date}")
+def download_in_chunks(instrument_token, start_date, end_date):
+    all_data = []
 
-    data = kite.historical_data(
-        instrument_token=instrument_token,
-        from_date=from_date,
-        to_date=to_date,
-        interval="5minute"
-    )
+    current_start = start_date
 
-    df = pd.DataFrame(data)
+    while current_start < end_date:
+        current_end = min(current_start + datetime.timedelta(days=90), end_date)
 
+        print(f"Fetching {current_start.date()} to {current_end.date()}")
+
+        data = kite.historical_data(
+            instrument_token=instrument_token,
+            from_date=current_start,
+            to_date=current_end,
+            interval="5minute"
+        )
+
+        all_data.extend(data)
+
+        current_start = current_end + datetime.timedelta(days=1)
+
+        time.sleep(0.5)  # avoid rate limit
+
+    df = pd.DataFrame(all_data)
     return df
 
 
-import os
-
 if __name__ == "__main__":
 
-    file_path = "nifty_5min_sample.parquet"
+    file_path = "nifty_3yr.parquet"
 
     if os.path.exists(file_path):
         print("Loading existing data from disk...")
         df = pd.read_parquet(file_path)
     else:
-        print("Downloading data from Zerodha...")
+        print("Downloading 3 years of data...")
+
         NIFTY_TOKEN = 256265
 
-        from_date = datetime.datetime(2024, 1, 1)
-        to_date = datetime.datetime(2024, 3, 31)
+        start_date = datetime.datetime(2022, 1, 1)
+        end_date = datetime.datetime(2024, 12, 31)
 
-        df = download_5min_data(NIFTY_TOKEN, from_date, to_date)
+        df = download_in_chunks(NIFTY_TOKEN, start_date, end_date)
+
         df.to_parquet(file_path)
         print("Saved successfully.")
 
-    print(df.head())
     print("Total rows:", len(df))
-
-    df['date'] = pd.to_datetime(df['date'])
-    df = df.sort_values('date')
-
-    print("Time difference check:")
-    print(df['date'].diff().value_counts().head())

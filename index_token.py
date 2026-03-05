@@ -1,0 +1,4 @@
+INDEX_TOKENS = {
+    "NIFTY_50": 256265,
+    "BANKNIFTY": 260105,
+}
